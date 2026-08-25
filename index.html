@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>老歌猜猜看</title>
+    <style>
+        body {
+            font-family: 'Helvetica Neue', Arial, 'LiHei Pro', sans-serif;
+            background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 99%, #fecfef 100%);
+            color: #333;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+        
+        .left-controls, .top-controls {
+            position: absolute;
+            top: 20px;
+            display: flex;
+            gap: 15px;
+        }
+        .left-controls { left: 20px; }
+        .top-controls { right: 20px; }
+        
+        .icon-btn {
+            background-color: rgba(255, 255, 255, 0.8);
+            border: none;
+            border-radius: 8px;
+            height: 45px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transition: 0.2s;
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+            padding: 0 15px;
+        }
+        .icon-btn.square { width: 45px; padding: 0; }
+        .icon-btn:active { transform: scale(0.9); }
+        .icon-btn:hover { background-color: white; }
+        .icon-btn svg { width: 24px; height: 24px; fill: #333; }
+
+        .game-container {
+            text-align: center;
+            width: 85%;
+            max-width: 900px;
+            min-height: 580px; 
+            background: rgba(255, 255, 255, 0.95);
+            padding: 40px;
+            border-radius: 30px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.15);
+            border: 4px solid #fff;
+            
+            /* 讓白框內的內容完美垂直與水平置中 */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        /* 首頁預設顯示 */
+        #startScreen { display: flex; }
+        #gameScreen, #resultScreen { display: none; }
+
+        /* 確保題目區塊與答案區塊寬度全滿，保護文字不被擠壓 */
+        #questionSection, #answerSection {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .start-title {
+            font-size: 80px;
+            font-weight: bold;
+            color: #d81b60;
+            margin-bottom: 20px;
+            letter-spacing: 5px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+        .start-subtitle {
+            font-size: 32px;
+            color: #555;
+            margin-bottom: 60px;
+            font-weight: bold;
+        }
+        .btn-start {
+            font-size: 40px;
+            padding: 20px 60px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+            transition: 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 15px;
+            margin: 0 auto;
+        }
+        .btn-start:active { transform: translateY(4px) scale(0.98); }
+
+        .lyrics-box {
+            width: 100%;
+            font-size: 48px; /* 鎖定大字體，專為長輩設計 */
+            line-height: 1.6;
+            font-weight: bold;
+            margin-bottom: 30px;
+            color: #d81b60;
+            min-height: 160px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .timer-container {
+            width: 100%;
+            background-color: #ffe082;
+            border-radius: 25px;
+            margin: 20px 0;
+            position: relative;
+            height: 45px;
+            box-shadow: inset 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .timer-bar {
+            height: 100%;
+            background-color: #ffb300;
+            border-radius: 25px;
+            width: 100%;
+            transition: width 1s linear;
+        }
+        .timer-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 26px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .answer-section {
+            animation: bounceIn 0.5s;
+        }
+        @keyframes bounceIn { 
+            0% { transform: scale(0.9); opacity: 0; } 
+            100% { transform: scale(1); opacity: 1; } 
+        }
+        
+        .artist-img {
+            width: 320px;
+            height: 320px;
+            object-fit: cover;
+            border-radius: 20px;
+            margin-bottom: 20px;
+            border: 6px solid #ffd54f;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            background-color: #f5f5f5;
+        }
+        
+        .answer-title {
+            font-size: 45px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            color: #1565c0;
+        }
+        
+        .song-link {
+            font-size: 26px;
+            color: white;
+            background-color: #1976D2;
+            text-decoration: none;
+            display: inline-block;
+            margin-bottom: 30px;
+            padding: 12px 25px;
+            border-radius: 50px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+            transition: 0.2s;
+        }
+        .song-link:hover { background-color: #1565c0; }
+
+        .score-buttons { display: flex; justify-content: center; gap: 30px; }
+        .btn-judge {
+            font-size: 40px;
+            padding: 15px 40px;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            color: white;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .btn-correct { background-color: #4CAF50; }
+        .btn-wrong { background-color: #f44336; }
+        .btn-judge:active { transform: translateY(4px); }
+
+        .result-title { font-size: 70px; font-weight: bold; color: #ff5252; margin-bottom: 50px; }
+        
+        .btn-restart {
+            font-size: 32px;
+            padding: 15px 40px;
+            background-color: #ff9800;
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            margin: 0 auto;
+            display: block;
+        }
+        .round-info {
+            font-size: 26px;
+            margin-bottom: 15px;
+            color: #757575;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="left-controls" id="leftControls" style="display: none;">
+        <button class="icon-btn" onclick="prevRound()">⬅️ 上一題</button>
+        <button class="icon-btn" onclick="nextRoundNav()">下一題 ➡️</button>
+    </div>
+
+    <div class="top-controls">
+        <button class="icon-btn square" onclick="togglePause()" id="pauseBtn" title="暫停/繼續" style="display: none;">
+            <svg id="icon-pause" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+            <svg id="icon-play" viewBox="0 0 24 24" style="display:none;"><path d="M8 5v14l11-7z"/></svg>
+        </button>
+        <button class="icon-btn square" onclick="toggleFullScreen()" title="全螢幕放大">
+            <svg id="icon-fullscreen" viewBox="0 0 24 24"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
+            <svg id="icon-exit-fullscreen" viewBox="0 0 24 24" style="display:none;"><path d="M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z"/></svg>
+        </button>
+    </div>
+
+    <div class="game-container" id="startScreen">
+        <div class="start-title">老歌猜猜看</div>
+        <div class="start-subtitle">回味經典，挑戰您的音樂記憶！</div>
+        <button class="btn-start" onclick="startGame()">▶️ 開始遊戲</button>
+    </div>
+
+    <div class="game-container" id="gameScreen">
+        <div class="round-info" id="roundText">第 1 / 10 題</div>
+        
+        <div id="questionSection">
+            <div class="lyrics-box" id="lyricsText">載入中...</div>
+            <div class="timer-container">
+                <div class="timer-bar" id="timerBar"></div>
+                <div class="timer-text" id="timerText">8 秒</div>
+            </div>
+        </div>
+
+        <div class="answer-section" id="answerSection">
+            <img src="" alt="" class="artist-img" id="artistImg" onerror="this.style.display='none'">
+            <div class="answer-title" id="answerTitle">歌曲名稱</div>
+            <a href="#" target="_blank" class="song-link" id="songLink">🎵 點此播放歌曲</a>
+            
+            <div class="score-buttons">
+                <button class="btn-judge btn-correct" onclick="nextRoundNav()">✅</button>
+                <button class="btn-judge btn-wrong" onclick="nextRoundNav()">❌</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="game-container result-screen" id="resultScreen">
+        <div class="result-title">🎉 遊戲結束 🎉</div>
+        <button class="btn-restart" onclick="location.reload()">🔄 再來一次</button>
+    </div>
+
+    <script>
+        const allSongs = [
+            { lyrics: "聽見外面有人來，開門該看覓。<br>月老笑阮憨大呆，被風騙不知。", songName: "望春風", imgUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/cd/Teng_Yu-hsien.jpg/300px-Teng_Yu-hsien.jpg", link: "https://www.youtube.com/results?search_query=望春風" },
+            { lyrics: "這綠島像一隻船，在月夜裡搖啊搖<br>情郎呀你也在我的心海裡飄呀飄", songName: "綠島小夜曲", imgUrl: "https://upload.wikimedia.org/wikipedia/zh/thumb/9/91/Zi_Wei.jpg/300px-Zi_Wei.jpg", link: "https://www.youtube.com/results?search_query=綠島小夜曲" },
+            { lyrics: "那南風吹來清涼，那夜鶯啼聲細唱<br>月下的花兒都入夢，只有那夜來香", songName: "夜來香", imgUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b3/Yoshiko_Otaka.jpg/300px-Yoshiko_Otaka.jpg", link: "https://www.youtube.com/results?search_query=夜來香" },
+            { lyrics: "你問我愛你有多深，我愛你有幾分<br>我的情也真，我的愛也真<br>月亮代表我的心", songName: "月亮代表我的心", imgUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/07/Teresa_Teng_in_1977.jpg/300px-Teresa_Teng_in_1977.jpg", link: "https://www.youtube.com/results?search_query=月亮代表我的心" },
+            { lyrics: "雨夜花，雨夜花，受風雨吹落地<br>無人看見，每日怨嗟，花謝落土不再回", songName: "雨夜花", imgUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/cd/Teng_Yu-hsien.jpg/300px-Teng_Yu-hsien.jpg", link: "https://www.youtube.com/results?search_query=雨夜花" },
+            { lyrics: "高山青，澗水藍<br>阿里山的姑娘美如水呀，阿里山的少年壯如山", songName: "高山青 (阿里山之歌)", imgUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4c/Alishan_forest_railway.jpg/300px-Alishan_forest_railway.jpg", link: "https://www.youtube.com/results?search_query=高山青" },
+            { lyrics: "我心內思慕的人，你怎樣離開，阮的身邊<br>叫我為著你，暝日心稀微，深深思慕你", songName: "思慕的人", imgUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a2/Taiwan_Scenery.jpg/300px-Taiwan_Scenery.jpg", link: "https://www.youtube.com/results?search_query=思慕的人" },
+            { lyrics: "小城故事多，充滿喜和樂<br>若是你到小城來，收穫特別多", songName: "小城故事", imgUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/07/Teresa_Teng_in_1977.jpg/300px-Teresa_Teng_in_1977.jpg", link: "https://www.youtube.com/results?search_query=小城故事" },
+            { lyrics: "自悲自嘆歹命人，父母本來真疼痛<br>乎我讀書幾多冬，出業頭路無半項", songName: "燒肉粽", imgUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Zongzi_Taiwanese.jpg/300px-Zongzi_Taiwanese.jpg", link: "https://www.youtube.com/results?search_query=燒肉粽" },
+            { lyrics: "今宵離別後，何日君再來<br>喝完了這杯，請進點小菜<br>人生難得幾回醉，不歡更何待", songName: "何日君再來", imgUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b3/Yoshiko_Otaka.jpg/300px-Yoshiko_Otaka.jpg", link: "https://www.youtube.com/results?search_query=何日君再來" },
+            { lyrics: "火車行到伊都，阿末伊都丟，唉唷磅空內。<br>磅空的水伊都，丟丟銅仔伊都，阿末伊都，丟仔伊都滴落來。", songName: "丟丟銅仔", imgUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a2/Taiwan_Scenery.jpg/300px-Taiwan_Scenery.jpg", link: "https://www.youtube.com/results?search_query=丟丟銅仔" },
+            { lyrics: "春天花吐清香，雙雙對對坐滿港。<br>有情有意得休尪，無情無意是空房。", songName: "四季紅", imgUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/cd/Teng_Yu-hsien.jpg/300px-Teng_Yu-hsien.jpg", link: "https://www.youtube.com/results?search_query=四季紅" },
+            { lyrics: "白牡丹，笑呅呅，妖嬌含蕊等親君。<br>無憂愁，無怨恨，單守花園一枝春。", songName: "白牡丹", imgUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a2/Taiwan_Scenery.jpg/300px-Taiwan_Scenery.jpg", link: "https://www.youtube.com/results?search_query=白牡丹" },
+            { lyrics: "晚風輕拂澎湖灣，白浪逐沙灘<br>沒有椰林醉斜陽，只是一片海藍藍", songName: "外婆的澎湖灣", imgUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/46/Penghu_Great_Bridge.jpg/300px-Penghu_Great_Bridge.jpg", link: "https://www.youtube.com/results?search_query=外婆的澎湖灣" },
+            { lyrics: "甜蜜蜜，你笑得甜蜜蜜<br>好像花兒開在春風裡，開在春風裡", songName: "甜蜜蜜", imgUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/07/Teresa_Teng_in_1977.jpg/300px-Teresa_Teng_in_1977.jpg", link: "https://www.youtube.com/results?search_query=甜蜜蜜" },
+            { lyrics: "某年某月的某一天，就像一張破碎的臉<br>難以開口道再見，就讓一切走遠", songName: "恰似你的溫柔", imgUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a2/Taiwan_Scenery.jpg/300px-Taiwan_Scenery.jpg", link: "https://www.youtube.com/results?search_query=恰似你的溫柔" },
+            { lyrics: "路邊一棵榕樹下，是我懷念的地方<br>晴朗的天空，涼爽的秋風", songName: "榕樹下", imgUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a2/Taiwan_Scenery.jpg/300px-Taiwan_Scenery.jpg", link: "https://www.youtube.com/results?search_query=榕樹下" },
+            { lyrics: "天黑黑，欲落雨<br>阿公仔舉鋤頭，欲掘芋", songName: "天黑黑", imgUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a2/Taiwan_Scenery.jpg/300px-Taiwan_Scenery.jpg", link: "https://www.youtube.com/results?search_query=天黑黑" },
+            { lyrics: "正月人迎尪，單身娘仔守空房<br>嘴吃檳榔面抹粉，手提珊瑚等待君", songName: "桃花過渡", imgUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a2/Taiwan_Scenery.jpg/300px-Taiwan_Scenery.jpg", link: "https://www.youtube.com/results?search_query=桃花過渡" },
+            { lyrics: "今日是快樂的出帆期，無限的海洋也歡喜出航的日子<br>綠色的地平線，青色的海水，卡膜脈卡膜脈卡膜脈嘛飛來", songName: "快樂的出帆", imgUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a2/Taiwan_Scenery.jpg/300px-Taiwan_Scenery.jpg", link: "https://www.youtube.com/results?search_query=快樂的出帆" },
+            { lyrics: "看見網，目眶紅，破甲這大孔。<br>想欲補，無半項，誰人知阮苦痛。", songName: "補破網", imgUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a2/Taiwan_Scenery.jpg/300px-Taiwan_Scenery.jpg", link: "https://www.youtube.com/results?search_query=補破網" },
+            { lyrics: "身穿花紅長洋裝，風吹金髮思情郎。<br>想郎船何往，音信全無通，伊是行船遇風浪。", songName: "安平追想曲", imgUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a2/Taiwan_Scenery.jpg/300px-Taiwan_Scenery.jpg", link: "https://www.youtube.com/results?search_query=安平追想曲" },
+            { lyrics: "南屏晚鐘，隨風飄送。<br>它好像是敲呀敲在我心坎中。", songName: "南屏晚鐘", imgUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a2/Taiwan_Scenery.jpg/300px-Taiwan_Scenery.jpg", link: "https://www.youtube.com/results?search_query=南屏晚鐘" },
+            { lyrics: "今夜又是風雨微微，異鄉的都市。<br>路燈青青，照著水滴，引阮心悲意。", songName: "港都夜雨", imgUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a2/Taiwan_Scenery.jpg/300px-Taiwan_Scenery.jpg", link: "https://www.youtube.com/results?search_query=港都夜雨" },
+            { lyrics: "玫瑰玫瑰我愛你，玫瑰玫瑰情意重。<br>春夏秋冬隨時光，為你流盡情淚。", songName: "玫瑰玫瑰我愛你", imgUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a2/Taiwan_Scenery.jpg/300px-Taiwan_Scenery.jpg", link: "https://www.youtube.com/results?search_query=玫瑰玫瑰我愛你" },
+            { lyrics: "一言說出就要放乎忘記，哩舊情綿綿。<br>暝日化不開，這款心酸痛楚，誰人會來知。", songName: "舊情綿綿", imgUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a2/Taiwan_Scenery.jpg/300px-Taiwan_Scenery.jpg", link: "https://www.youtube.com/results?search_query=舊情綿綿" },
+            { lyrics: "若想起故鄉，目屎就流落來。<br>免煩惱，請你也保重。", songName: "媽媽請你也保重", imgUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a2/Taiwan_Scenery.jpg/300px-Taiwan_Scenery.jpg", link: "https://www.youtube.com/results?search_query=媽媽請你也保重" },
+            { lyrics: "請借問播田的，田莊阿伯啊。<br>人塊講繁華都市，台北對叼去。", songName: "孤女的願望", imgUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a2/Taiwan_Scenery.jpg/300px-Taiwan_Scenery.jpg", link: "https://www.youtube.com/results?search_query=孤女的願望" },
+            { lyrics: "夜上海，夜上海，你是個不夜城。<br>華燈起，車聲響，歌舞昇平。", songName: "夜上海", imgUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a2/Taiwan_Scenery.jpg/300px-Taiwan_Scenery.jpg", link: "https://www.youtube.com/results?search_query=夜上海" },
+            { lyrics: "忘不了，忘不了。<br>忘不了你的錯，忘不了你的好。", songName: "不了情", imgUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a2/Taiwan_Scenery.jpg/300px-Taiwan_Scenery.jpg", link: "https://www.youtube.com/results?search_query=不了情" },
+            { lyrics: "藍色的街燈，明滅在街頭。<br>楚楚地照著，只影作客的滿面鄉愁。", songName: "意難忘", imgUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a2/Taiwan_Scenery.jpg/300px-Taiwan_Scenery.jpg", link: "https://www.youtube.com/results?search_query=意難忘" },
+            { lyrics: "滿山春色，美麗好遊賞。<br>第一相好，水底的鴛鴦。", songName: "滿山春色", imgUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a2/Taiwan_Scenery.jpg/300px-Taiwan_Scenery.jpg", link: "https://www.youtube.com/results?search_query=滿山春色" },
+            { lyrics: "每日思念你一人，未能得相見。<br>親像鴛鴦水鴨不時相隨，無疑會來拆分離。", songName: "望你早歸", imgUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a2/Taiwan_Scenery.jpg/300px-Taiwan_Scenery.jpg", link: "https://www.youtube.com/results?search_query=望你早歸" },
+            { lyrics: "連綿的青山百里長呀，巍巍聳起像屏障呀喂。<br>青青的山嶺穿雲霄呀，白雲片片天蒼蒼呀喂。", songName: "站在高崗上", imgUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a2/Taiwan_Scenery.jpg/300px-Taiwan_Scenery.jpg", link: "https://www.youtube.com/results?search_query=站在高崗上" },
+            { lyrics: "我們倆划著船兒，採紅菱呀採紅菱。<br>得呀得郎有情，得呀得妹有心。", songName: "採紅菱", imgUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a2/Taiwan_Scenery.jpg/300px-Taiwan_Scenery.jpg", link: "https://www.youtube.com/results?search_query=採紅菱" },
+            { lyrics: "三月裡的小雨，淅瀝瀝瀝瀝瀝。<br>淅瀝瀝瀝下個不停。", songName: "三月裡的小雨", imgUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a2/Taiwan_Scenery.jpg/300px-Taiwan_Scenery.jpg", link: "https://www.youtube.com/results?search_query=三月裡的小雨" },
+            { lyrics: "孤獨站在這舞台，聽到掌聲響起來。<br>我的心中有無限感慨。", songName: "掌聲響起", imgUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a2/Taiwan_Scenery.jpg/300px-Taiwan_Scenery.jpg", link: "https://www.youtube.com/results?search_query=掌聲響起" },
+            { lyrics: "時光已逝永不回，往事只能回味。<br>憶童年時竹馬青梅，兩小無猜日夜相隨。", songName: "往事只能回味", imgUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a2/Taiwan_Scenery.jpg/300px-Taiwan_Scenery.jpg", link: "https://www.youtube.com/results?search_query=往事只能回味" },
+            { lyrics: "春風它吻上了我的臉，告訴我現在是春天。<br>雖說是春眠不覺曉，只有那偷懶人兒才高眠。", songName: "春風吻上我的臉", imgUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a2/Taiwan_Scenery.jpg/300px-Taiwan_Scenery.jpg", link: "https://www.youtube.com/results?search_query=春風吻上我的臉" },
+            { lyrics: "雙人行到青春嶺，鳥隻唸歌交響曲。<br>風吹樹葉相合音，聽見水流阿阿唸。", songName: "青春嶺", imgUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a2/Taiwan_Scenery.jpg/300px-Taiwan_Scenery.jpg", link: "https://www.youtube.com/results?search_query=青春嶺" }
+        ];
+
+        let gameQueue = [];
+        let currentRound = 0;
+        const totalRounds = 10;
+        const maxTime = 8;
+        let timeLeft = maxTime;
+        let timerInterval;
+        let isPaused = false;
+
+        function startGame() {
+            document.getElementById('startScreen').style.display = 'none';
+            // 使用 flex 讓畫面保持完美置中
+            document.getElementById('gameScreen').style.display = 'flex';
+            
+            document.getElementById('leftControls').style.display = 'flex';
+            document.getElementById('pauseBtn').style.display = 'flex';
+            
+            let shuffled = allSongs.sort(() => 0.5 - Math.random());
+            gameQueue = shuffled.slice(0, 10);
+            
+            currentRound = 0;
+            startRound();
+        }
+
+        function startRound() {
+            if (currentRound >= totalRounds) {
+                showResult();
+                return;
+            }
+            
+            let currentSong = gameQueue[currentRound];
+            
+            let imgElement = document.getElementById('artistImg');
+            imgElement.style.display = 'inline-block'; 
+            imgElement.src = currentSong.imgUrl; 
+            
+            document.getElementById('answerTitle').innerText = currentSong.songName;
+            document.getElementById('songLink').href = currentSong.link;
+            
+            document.getElementById('roundText').innerText = `第 ${currentRound + 1} / 10 題`;
+            document.getElementById('lyricsText').innerHTML = currentSong.lyrics;
+            
+            // 使用 flex 讓畫面保持完美置中
+            document.getElementById('questionSection').style.display = 'flex';
+            document.getElementById('answerSection').style.display = 'none';
+            
+            timeLeft = maxTime;
+            updateTimerDisplay();
+            isPaused = false;
+            updatePauseIcon();
+            
+            clearInterval(timerInterval);
+            timerInterval = setInterval(tick, 1000);
+        }
+
+        function tick() {
+            if (isPaused) return;
+            timeLeft--;
+            updateTimerDisplay();
+            
+            if (timeLeft <= 0) {
+                clearInterval(timerInterval);
+                showAnswer();
+            }
+        }
+
+        function updateTimerDisplay() {
+            document.getElementById('timerText').innerText = `${timeLeft} 秒`;
+            document.getElementById('timerBar').style.width = `${(timeLeft / maxTime) * 100}%`;
+        }
+
+        function togglePause() {
+            isPaused = !isPaused;
+            updatePauseIcon();
+        }
+
+        function updatePauseIcon() {
+            if (isPaused) {
+                document.getElementById('icon-pause').style.display = 'none';
+                document.getElementById('icon-play').style.display = 'block';
+            } else {
+                document.getElementById('icon-pause').style.display = 'block';
+                document.getElementById('icon-play').style.display = 'none';
+            }
+        }
+
+        function showAnswer() {
+            document.getElementById('questionSection').style.display = 'none';
+            // 使用 flex 讓畫面保持完美置中
+            document.getElementById('answerSection').style.display = 'flex';
+        }
+
+        function prevRound() {
+            if (currentRound > 0) {
+                currentRound--;
+                startRound();
+            }
+        }
+
+        function nextRoundNav() {
+            if (currentRound < totalRounds - 1) {
+                currentRound++;
+                startRound();
+            } else {
+                showResult();
+            }
+        }
+
+        function showResult() {
+            document.getElementById('gameScreen').style.display = 'none';
+            document.getElementById('leftControls').style.display = 'none';
+            document.getElementById('pauseBtn').style.display = 'none';
+            
+            // 使用 flex 讓畫面保持完美置中
+            document.getElementById('resultScreen').style.display = 'flex';
+        }
+
+        function toggleFullScreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().then(() => {
+                    document.getElementById('icon-fullscreen').style.display = 'none';
+                    document.getElementById('icon-exit-fullscreen').style.display = 'block';
+                }).catch(err => {
+                    console.log(`Error: ${err.message}`);
+                });
+            } else {
+                if (document.exitFullscreen) {
+                    document.exitFullscreen().then(() => {
+                        document.getElementById('icon-fullscreen').style.display = 'block';
+                        document.getElementById('icon-exit-fullscreen').style.display = 'none';
+                    });
+                }
+            }
+        }
+
+        document.addEventListener('fullscreenchange', (event) => {
+            if (!document.fullscreenElement) {
+                document.getElementById('icon-fullscreen').style.display = 'block';
+                document.getElementById('icon-exit-fullscreen').style.display = 'none';
+            }
+        });
+    </script>
+</body>
+</html>
